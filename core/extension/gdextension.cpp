@@ -103,6 +103,7 @@ public:
 		ERR_FAIL_COND_V_MSG(p_object && p_object->is_extension_placeholder(), Variant(), vformat("Cannot call GDExtension method bind '%s' on placeholder instance.", name));
 #endif
 		Variant ret;
+		//must go through a method because the type is a private field. Dont need to init because GDE should only care about the type it needs to be.
 		VariantInternal::insert_type(&ret, return_value_info.type);
 		GDExtensionClassInstancePtr extension_instance = is_static() ? nullptr : p_object->_get_extension_instance();
 		GDExtensionCallError ce{ GDEXTENSION_CALL_OK, 0, 0 };
@@ -120,8 +121,12 @@ public:
 		ERR_FAIL_COND_MSG(vararg, "Vararg methods don't have validated call support. This is most likely an engine bug.");
 		GDExtensionClassInstancePtr extension_instance = is_static() ? nullptr : p_object->_get_extension_instance();
 
-		VariantInternal::insert_type(r_ret, return_value_info.type);
 		if (validated_call_func) {
+			//Make sure we're not trying to write into a nullptr
+			if (r_ret) {
+				//must go through a method because the type is a private field. Dont need to init because GDE should only care about the type it needs to be.
+				VariantInternal::insert_type(r_ret, return_value_info.type);
+			}
 			// This is added here, but it's unlikely to be provided by most extensions.
 			validated_call_func(method_userdata, extension_instance, reinterpret_cast<GDExtensionConstVariantPtr *>(p_args), (GDExtensionVariantPtr)r_ret);
 		} else {
